@@ -1,0 +1,6 @@
+{
+  "name": "Serene Hotel Islamabad",
+  "description": "Luxury 5-star hotel in Islamabad, Pakistan overlooking the Margalla Hills and Faisal Mosque. Explore rooms and suites, rooftop infinity pool, fine dining, spa wellness, and demo booking requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

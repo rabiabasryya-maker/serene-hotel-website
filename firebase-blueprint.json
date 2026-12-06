@@ -1,0 +1,284 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated guest profile stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the guest.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Guest display name.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified guest email address.",
+          "minLength": 3,
+          "maxLength": 150
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "BookingRequest": {
+      "title": "BookingRequest",
+      "description": "Demo reservation request submitted by an authenticated guest.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "description": "Full name for the demo reservation.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "guestEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email for the demo reservation.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "guestPhone": {
+          "type": "string",
+          "description": "Contact phone number.",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "roomId": {
+          "type": "string",
+          "description": "Selected room category identifier.",
+          "enum": ["deluxe-room", "executive-room", "premier-suite"]
+        },
+        "roomName": {
+          "type": "string",
+          "description": "Display name of the selected room.",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "checkIn": {
+          "type": "string",
+          "description": "Check-in date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "checkOut": {
+          "type": "string",
+          "description": "Check-out date in YYYY-MM-DD format.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "nights": {
+          "type": "integer",
+          "description": "Number of nights between check-in and check-out."
+        },
+        "guests": {
+          "type": "integer",
+          "description": "Number of guests."
+        },
+        "roomsCount": {
+          "type": "integer",
+          "description": "Number of rooms requested."
+        },
+        "pricePerNightPkr": {
+          "type": "integer",
+          "description": "Nightly rate in PKR."
+        },
+        "estimatedTotalPkr": {
+          "type": "integer",
+          "description": "Estimated total in PKR."
+        },
+        "specialRequests": {
+          "type": "string",
+          "description": "Optional guest preferences or airport pickup notes.",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "description": "Demo booking request status.",
+          "enum": ["demo_request", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "guestName",
+        "guestEmail",
+        "guestPhone",
+        "roomId",
+        "roomName",
+        "checkIn",
+        "checkOut",
+        "nights",
+        "guests",
+        "roomsCount",
+        "pricePerNightPkr",
+        "estimatedTotalPkr",
+        "specialRequests",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConciergeInquiry": {
+      "title": "ConciergeInquiry",
+      "description": "Guest contact or concierge inquiry persisted in Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Sender full name.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Sender email.",
+          "minLength": 5,
+          "maxLength": 150
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone number.",
+          "maxLength": 30
+        },
+        "subject": {
+          "type": "string",
+          "description": "Inquiry topic.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "description": "Inquiry message body.",
+          "minLength": 10,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "description": "Inquiry status.",
+          "enum": ["received"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["userId", "name", "email", "phone", "subject", "message", "status", "createdAt"]
+    },
+    "GuestReview": {
+      "title": "GuestReview",
+      "description": "Publicly visible guest testimonial without PII.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Public display name.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "authorOrigin": {
+          "type": "string",
+          "description": "City or role label.",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "stayRoom": {
+          "type": "string",
+          "description": "Room stayed in.",
+          "enum": ["Deluxe Room", "Executive Room", "Premier Suite"]
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Star rating from 1 to 5."
+        },
+        "quote": {
+          "type": "string",
+          "description": "Guest review text.",
+          "minLength": 10,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["userId", "authorName", "authorOrigin", "stayRoom", "rating", "quote", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private guest profiles keyed by Firebase Auth UID."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRequest" },
+      "description": "Demo room booking requests owned by authenticated guests."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/ConciergeInquiry" },
+      "description": "Concierge inquiries owned by authenticated guests."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/GuestReview" },
+      "description": "Public non-PII guest testimonials authored by verified users."
+    }
+  }
+}

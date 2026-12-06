@@ -1,0 +1,103 @@
+/**
+ * Security Rules Verification Spec (Dirty Dozen Adversarial Suite)
+ * Documents expected PERMISSION_DENIED outcomes for Firestore rules.
+ * Run with @firebase/rules-unit-testing against Firestore Emulator when available.
+ */
+export const DIRTY_DOZEN_CASES = [
+  {
+    id: 1,
+    name: 'Identity Spoofing on Booking Create',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'incoming().userId != request.auth.uid',
+  },
+  {
+    id: 2,
+    name: 'Unverified Email Write',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'request.auth.token.email_verified != true',
+  },
+  {
+    id: 3,
+    name: 'Shadow Field Injection',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'hasOnly() rejects undeclared keys',
+  },
+  {
+    id: 4,
+    name: 'Terminal State Bypass on Cancelled Booking',
+    collection: 'bookings',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    reason: "existing().status == 'cancelled' locks document",
+  },
+  {
+    id: 5,
+    name: 'Price Tampering on Booking Update',
+    collection: 'bookings',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+    reason: 'affectedKeys().hasOnly() restricts mutable fields',
+  },
+  {
+    id: 6,
+    name: 'Client Timestamp Forgery',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'createdAt != request.time',
+  },
+  {
+    id: 7,
+    name: 'Document ID Poisoning',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'isValidId() enforces regex and max 128 chars',
+  },
+  {
+    id: 8,
+    name: 'Unfiltered Cross-Tenant Booking List',
+    collection: 'bookings',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+    reason: 'allow list requires resource.data.userId == request.auth.uid',
+  },
+  {
+    id: 9,
+    name: 'Cross-Tenant Profile Read',
+    collection: 'users',
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+    reason: 'userId != request.auth.uid',
+  },
+  {
+    id: 10,
+    name: 'Blanket User Collection List',
+    collection: 'users',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+    reason: 'list denied on /users to prevent PII scraping',
+  },
+  {
+    id: 11,
+    name: 'Invalid Room Identifier Enum',
+    collection: 'bookings',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'roomId must be in allowed enum',
+  },
+  {
+    id: 12,
+    name: 'PII Field Injection in Public Reviews',
+    collection: 'reviews',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+    reason: 'hasOnly() excludes PII fields on /reviews',
+  },
+] as const;

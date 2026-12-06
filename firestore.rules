@@ -1,0 +1,176 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingRequest(data) {
+      return data.keys().hasAll([
+          'userId', 'guestName', 'guestEmail', 'guestPhone', 'roomId', 'roomName',
+          'checkIn', 'checkOut', 'nights', 'guests', 'roomsCount',
+          'pricePerNightPkr', 'estimatedTotalPkr', 'specialRequests', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'guestName', 'guestEmail', 'guestPhone', 'roomId', 'roomName',
+          'checkIn', 'checkOut', 'nights', 'guests', 'roomsCount',
+          'pricePerNightPkr', 'estimatedTotalPkr', 'specialRequests', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.guestName is string && data.guestName.size() >= 2 && data.guestName.size() <= 100
+        && data.guestEmail is string && data.guestEmail.size() >= 5 && data.guestEmail.size() <= 150
+        && data.guestPhone is string && data.guestPhone.size() >= 6 && data.guestPhone.size() <= 30
+        && data.roomId in ['deluxe-room', 'executive-room', 'premier-suite']
+        && data.roomName is string && data.roomName.size() >= 3 && data.roomName.size() <= 80
+        && data.checkIn is string && data.checkIn.size() == 10 && data.checkIn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.checkOut is string && data.checkOut.size() == 10 && data.checkOut.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.nights is int && data.nights >= 1 && data.nights <= 30
+        && data.guests is int && data.guests >= 1 && data.guests <= 12
+        && data.roomsCount is int && data.roomsCount >= 1 && data.roomsCount <= 5
+        && data.pricePerNightPkr is int && data.pricePerNightPkr >= 1000 && data.pricePerNightPkr <= 500000
+        && data.estimatedTotalPkr is int && data.estimatedTotalPkr >= 1000 && data.estimatedTotalPkr <= 25000000
+        && data.specialRequests is string && data.specialRequests.size() <= 500
+        && data.status in ['demo_request', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['userId', 'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 150
+        && data.phone is string && data.phone.size() <= 30
+        && data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120
+        && data.message is string && data.message.size() >= 10 && data.message.size() <= 1000
+        && data.status == 'received'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['userId', 'authorName', 'authorOrigin', 'stayRoom', 'rating', 'quote', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'authorName', 'authorOrigin', 'stayRoom', 'rating', 'quote', 'createdAt'])
+        && data.userId is string && data.userId == request.auth.uid && isValidId(data.userId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.authorOrigin is string && data.authorOrigin.size() >= 2 && data.authorOrigin.size() <= 80
+        && data.stayRoom in ['Deluxe Room', 'Executive Room', 'Premier Suite']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.quote is string && data.quote.size() >= 10 && data.quote.size() <= 500
+        && data.createdAt is timestamp;
+    }
+
+    // Connection health check endpoint (read-only single doc)
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // Private Guest Profiles (Strict PII Isolation, no list)
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Demo Booking Requests (Owner-isolated, terminal state locked)
+    match /bookings/{bookingId} {
+      allow get: if isVerifiedUser() && isValidId(bookingId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBookingRequest(incoming())
+        && incoming().status == 'demo_request'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(bookingId)
+        && isValidBookingRequest(incoming())
+        && existing().userId == request.auth.uid
+        && existing().status == 'demo_request'
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'cancelled' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          || (incoming().status == 'demo_request' && incoming().diff(existing()).affectedKeys().hasOnly(['specialRequests', 'updatedAt']))
+        );
+      allow delete: if isVerifiedUser() && isValidId(bookingId) && existing().userId == request.auth.uid;
+    }
+
+    // Concierge Inquiries (Owner-isolated)
+    match /inquiries/{inquiryId} {
+      allow get: if isVerifiedUser() && isValidId(inquiryId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(inquiryId)
+        && isValidInquiry(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(inquiryId) && existing().userId == request.auth.uid;
+    }
+
+    // Public Non-PII Guest Testimonials
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId);
+      allow list: if true;
+      allow create: if isVerifiedUser()
+        && isValidId(reviewId)
+        && isValidReview(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(reviewId) && existing().userId == request.auth.uid;
+    }
+  }
+}
